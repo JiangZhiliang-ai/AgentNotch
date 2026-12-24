@@ -1,0 +1,93 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {EventEmitter} = require('node:events');
+const {credentials,streamSession,endpoint} = require('../src/main/transcription');
+const {recordingLibrary} = require('../src/main/recordings');
+const {createStore} = require('../src/main/store');
+const {createClipboard} = require('../src/main/clipboard');
+
+async function run(dir) {
+  const secret='sk-'+'x'.repeat(26);
+  let locked=false;
+  const safe={isEncryptionAvailable:()=>!locked,encryptString:s=>Buffer.from(s).reverse(),decryptString:b=>b.reverse().toString()};
+  const keys=credentials(dir,safe);
+  const input={key:secret,region:'beijing',workspace:'',auto:true};
+  assert.equal(keys.status().configured,false);
+  assert.ok(keys.save({...input,workspace:'a.invalid/'}).error);
+  assert.ok(keys.save({...input,key:''}).error);
+  const config=keys.save(input);
+  assert.equal(config.auto,true);
+  assert.ok(!JSON.stringify(config).includes(secret));
+  const file=path.join(dir,'transcription.json');
+  assert.ok(!fs.readFileSync(file,'utf8').includes(secret));
+  assert.equal(fs.statSync(file).mode & 0o777,0o600);
+  assert.equal(credentials(dir,safe).resolve().key,secret);
+  assert.ok(keys.save({...input,region:'singapore',key:''}).error);
+  assert.equal(keys.save({...input,auto:false,key:''}).auto,false);
+  locked=true;
+  assert.ok(keys.status().locked);
+  assert.equal(keys.status().auto,false);
+  assert.ok(keys.save(input).error);
+  locked=false;
+  assert.match(endpoint({...input,region:'singapore',workspace:'ws-123'}),/^wss:\/\/ws-123\.ap-southeast-1\.maas\.aliyuncs\.com\//);
+  const store=createStore(path.join(dir,'state.json'));
+  const clips=createClipboard({ClipboardItem:class {},clipboard:{read:async()=>[],readText:async()=>secret}},store,()=>{});
+  await clips.poll('demo',true);
+  assert.equal(store.getState().clips.length,0);
+  const lib=recordingLibrary(path.join(dir,'rec'),store,{trashItem:async()=>{}});
+  const rec=lib.save({base64:Buffer.from('audio').toString('base64')}).entry;
+  let socket,events,packets;
+  function connect(url,options){
+    assert.equal(options.headers.Authorization,'Bearer '+secret);
+    assert.ok(!url.includes(secret));
+    socket=new EventEmitter();events=[];packets=[];
+    socket.send=raw=>packets.push(JSON.parse(raw));
+    socket.close=socket.terminate=()=>{};
+    return socket;
+  }
+  function start(){
+    const session=streamSession(keys.resolve(),e=>events.push(e),connect);
+    socket.emit('open');
+    assert.equal(packets[0].type,'session.update');
+    assert.equal(packets[0].session.sample_rate,16000);
+    return session;
+  }
+  function emit(type,props={}) { socket.emit('message',JSON.stringify({type,...props})); }
+  let job=start();
+  job.append(Uint8Array.of(1,2));
+  assert.equal(packets.length,1);
+  const result=job.finish();
+  emit('session.updated');
+  assert.equal(packets[1].audio,'AQI=');
+  assert.equal(packets[2].type,'session.finish');
+  const prefix='conversation.item.input_audio_transcription.';
+  emit(prefix+'text',{text:'测',stash:'试'});
+  assert.equal(events.at(-1).text,'测试');
+  for(let n=0;n<2;n++)emit(prefix+'completed',{item_id:'a',transcript:'测试。'});
+  emit(prefix+'completed',{item_id:'b',transcript:'结束。'});
+  emit('session.finished');
+  const final=await result;
+  assert.deepEqual(final,{text:'测试。\n结束。',error:''});
+  lib.transcript(rec.id,final.text);
+  assert.equal(createStore(path.join(dir,'state.json')).getState().recordings[0].transcript,final.text);
+  assert.throws(()=>lib.transcript('stale','内容'));
+  job=start();emit('session.updated');
+  emit(prefix+'text',{text:'部分'});
+  socket.emit('error',Error('401 '+secret));
+  const failed=await job.finish();
+  assert.equal(failed.text,'部分');
+  assert.ok(failed.error && !failed.error.includes(secret));
+  job=start();job.cancel();assert.ok((await job.finish()).error);
+  job=start();job.append(new Uint8Array(3));assert.ok((await job.finish()).error);
+  assert.equal(keys.save({remove:true}).configured,false);
+  assert.ok(!fs.existsSync(file));
+  assert.ok(lib.read(rec.id));
+  await lib.remove(rec.id);
+  assert.equal(store.getState().recordings.length,0);
+  console.log('PASS: ASR settings, key isolation, clipboard exclusion, region, PCM buffering, finish, partial, cancellation and saved text.');
+}
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'agentnotch-speech-'));
+run(root).catch(error=>{console.error(error);process.exitCode=1}).finally(()=>fs.rmSync(root,{recursive:true,force:true}));

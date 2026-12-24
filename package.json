@@ -1,0 +1,26 @@
+{
+  "name": "agentnotch",
+  "productName": "AgentNotch",
+  "version": "1.0.0",
+  "description": "Mac 刘海灵动岛优先的开源 AI 工作台：多平台额度监控、真实任务提醒、自由拖拽 Bento 首页、文件夹待办与高频剪贴板。",
+  "main": "src/main/main.js",
+  "author": "JiangZhiliang-ai",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check src/main/main.js && node --check src/main/recordings.js && node --check src/renderer/deadline.js && node --check src/renderer/libraries.js && node --check src/renderer/commands.js && node --check src/main/orca-replies.js && node --check src/main/notifications.js && node --check src/main/session-targets.js && node --check src/main/note-images.js && node --check src/renderer/note-editor.js && node --check src/main/cc-cloud.js && node --check src/main/grok-replies.js && node --check src/scripts/hook-event.js && node --check src/main/gemini-route.js && node --check src/main/gemini-usage.js && node --check src/main/clipboard.js && node --check src/main/store.js && node --check src/main/notch-geometry.js && node --check src/main/preload.js && node --check src/main/preload-island.js && node --check src/main/agent-usage.js && node --check src/renderer/app.js && node --check src/renderer/island.js && node --check src/scripts/island-notify.js && node --check src/scripts/codex-notify-bridge.js && node --check src/main/transcription.js && node --check src/renderer/transcription.js && node --check src/renderer/asr-pcm.js && node --check src/main/organizer.js && node --check src/renderer/organizer.js && node --check src/main/quota-values.js && node --check src/main/deepseek-balance.js && node --check src/renderer/topbar.js && node --check src/renderer/board.js && node --check src/renderer/board-ui.js && node --check src/main/hover-intent.js && node --check src/main/view-health.js && node --check src/shared/notification-policy.js && node --check src/renderer/reminder-settings.js && node --check src/main/bindings.js",
+    "test": "node tests/smoke.test.js && node tests/gemini.test.js && node tests/orca-replies.test.js && node tests/notifications.test.js && node tests/session-targets.test.js && node tests/libraries.test.js && node tests/note-images.test.js && node tests/cc-cloud.test.js && node tests/clipboard.test.js && node tests/retention.test.js && node tests/deadline.test.js && node tests/clip-origin.test.js && node tests/transcription.test.js && node tests/organizer.test.js && node tests/quotas.test.js && node tests/deepseek-balance.test.js && node tests/topbar.test.js && node tests/board.test.js && node tests/hover-intent.test.js && node tests/view-health.test.js && node tests/notification-policy.test.js && node tests/personal.test.js"
+  },
+  "devDependencies": {
+    "electron": "44.5.0"
+  },
+  "dependencies": {
+    "ws": "8.23.3"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/JiangZhiliang-ai/AgentNotch.git"
+  },
+  "homepage": "https://github.com/JiangZhiliang-ai/AgentNotch"
+}

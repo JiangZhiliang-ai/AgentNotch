@@ -1,0 +1,36 @@
+'use strict';
+const fs=require('node:fs');
+const assert=require('node:assert/strict');
+const path=require('node:path');
+const os=require('node:os');
+const {createNoteImages}=require('../src/main/note-images');
+const {createStore}=require('../src/main/store');
+const root=fs.mkdtempSync(path.join(os.tmpdir(),'notch-note-'));
+try {
+  const state=path.join(root,'state.json');
+  let store=createStore(state);
+  const native={createFromBuffer:()=>({isEmpty:()=>false,resize:()=>({toPNG:()=>Buffer.from('thumb')})})};
+  const lib=createNoteImages(root,native,()=>store.getState());
+  const png=Buffer.alloc(48);
+  png.writeUInt32BE(0x89504e47);png.write('IHDR',12);png.writeUInt32BE(1080,16);png.writeUInt32BE(720,20);
+  const update=patch=>lib.committed(store.getState(),store.update(patch));
+  assert(lib.stage(new Uint8Array(1)).error);
+  assert.equal(lib.read('../state',true),null);
+  const picture=lib.stage(png);
+  const images=[{...picture,at:1,width:70}];
+  update({scratchNote:'前\n后',scratchImages:images});
+  update({notes:[{id:'A',body:'前\n后',images}]});
+  update({scratchNote:'',scratchImages:[]});
+  lib.discard();
+  store=createStore(state);
+  assert.equal(store.getState().notes[0].images[0].width,70);
+  assert.equal(lib.read(picture.id,true),'data:image/png;base64,'+png.toString('base64'));
+  assert.notEqual(lib.read(picture.id),lib.read(picture.id,true));
+  const temp=lib.stage(png);
+  lib.discard([picture.id,temp.id]);
+  assert.equal(lib.read(temp.id),null);
+  assert(lib.read(picture.id));
+  update({notes:[]});
+  assert.deepEqual(fs.readdirSync(path.join(root,'note-images')),[]);
+  console.log('PASS: scratch/archive references, reload, full image, thumbnail, cancel, final cleanup and invalid inputs.');
+} finally {fs.rmSync(root,{force:true,recursive:true});}

@@ -1,0 +1,82 @@
+'use strict';
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const os = require('node:os');
+const Commands = require('../src/renderer/commands');
+const { createStore } = require('../src/main/store');
+const { recordingLibrary } = require('../src/main/recordings');
+
+async function exercise(root) {
+  const state = path.join(root,'state.json');
+  const store = createStore(state);
+  const reload = () => createStore(state).getState();
+  store.update({commands:[{id:'one',text:'第一行\n第二行'}]});
+  assert.equal(reload().commands[0].text,'第一行\n第二行');
+  const old = reload().commands[0];
+  const sampleCommand = {id:'two',createdAt:9,text:'  同样的开头\nWhat IF?\n',title:'反推目标',category:'决策'};
+  const list = [old, ...Array.from({length:6}, (_,i) => ({id:String(i),text:'同样的开头',category:'补需求'})), sampleCommand];
+  store.update({commands:list});
+  const savedCommands = reload().commands;
+  assert.deepEqual(savedCommands,list);
+  assert.equal(Commands.category(old),'未分类');
+  assert.equal(Commands.title(old),'第一行');
+  assert.deepEqual(Commands.matches(savedCommands,'','第二行'),[old]);
+  assert.deepEqual(Commands.matches(savedCommands,'决策','反推 IF'),[sampleCommand]);
+  assert.deepEqual(Commands.matches(savedCommands,'','决策'),[sampleCommand]);
+  assert.deepEqual(Commands.matches(savedCommands,'补需求','反推'),[]);
+  assert.equal(Commands.matches(savedCommands,'','同样').length,7);
+  assert.equal(Commands.categories([{category:'文案'},{category:'文案'}]).filter(c=>c==='文案').length,1);
+  store.update({commands:[]});
+  assert.deepEqual(reload().commands,[]);
+  assert.deepEqual(reload().folders,[]);
+  assert.deepEqual(reload().todos,[]);
+  store.update({ folders: [
+    {id:'ai',name:'AI 跟进',system:true}, {id:'life',name:'生活',system:true},
+    {id:'work',name:'工作',system:true}, {id:'custom',name:'自定义'},
+  ], todos:[{id:'t',folder:'work',text:'保留原任务',done:true}] });
+  const upgraded = createStore(state);
+  assert.deepEqual(upgraded.getState().folders.map(f=>f.id),['work','custom']);
+  assert.equal(upgraded.getState().folders[0].system,false);
+  assert.deepEqual(upgraded.getState().todos,store.getState().todos);
+  upgraded.update({ folders: [], todos:[{id:'t',folder:'',text:'保留原任务',done:true}] });
+  assert.deepEqual(reload().folders,[]);
+  assert.equal(reload().todos[0].done,true);
+  const sample = '  保留缩进和末尾换行\n';
+  upgraded.addClip({text:sample});
+  assert.equal(reload().clips[0].text,sample);
+  const dir = path.join(root,'recordings');
+  let shown;
+  const shell = { showItemInFolder:file => { shown = file; }, trashItem:file => fs.promises.rename(file,file+'.trash') };
+  const library = recordingLibrary(dir,store,shell);
+  assert.equal(library.save({base64:''}).ok,false);
+  const base64 = Buffer.from('test bytes').toString('base64');
+  const saved = library.save({base64,durationSec:65,mimeType:'audio/webm'});
+  assert.equal(reload().recordings[0].dur,'01:05');
+  const {id,filePath} = saved.entry;
+  assert.equal(library.read(id),'data:audio/webm;base64,' + base64);
+  assert(library.reveal(id));
+  assert.equal(shown,filePath);
+  assert.equal(library.read(state),'');
+  await assert.rejects(recordingLibrary(dir,store,{trashItem:()=>Promise.reject(Error('unavailable'))}).remove(id));
+  assert.equal(reload().recordings.length,1);
+  assert.equal((await library.remove(id)).missing,false);
+  assert(fs.existsSync(filePath+'.trash'));
+  assert.equal(reload().recordings.length,0);
+  store.update({recordings:[saved.entry]});
+  assert.equal((await library.remove(id)).missing,true);
+  store.update({recordings:[{id:'ext',filePath:state}]});
+  assert.equal(library.read('ext'),'');
+  await assert.rejects(library.remove('ext'));
+  const failed = recordingLibrary(dir,{getState:store.getState,update:()=>{throw Error('disk full');}},shell);
+  const files = fs.readdirSync(dir);
+  assert.throws(()=>failed.save({base64}));
+  assert.deepEqual(fs.readdirSync(dir),files);
+  const bad = createStore(path.join(state,'invalid'));
+  assert.throws(()=>bad.update({commands:[]}));
+  assert.equal(bad.getState().commands.length,2);
+  assert.equal(reload().recordings.length,1);
+}
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'agentnotch-library-'));
+exercise(tmp).then(()=>console.log('PASS: library persistence, recording files, trash, missing files and failed saves.'))
+  .finally(()=>fs.rmSync(tmp,{recursive:true,force:true}));

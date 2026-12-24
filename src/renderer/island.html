@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AgentNotch 提醒</title>
+    <link rel="stylesheet" href="./island.css" />
+  </head>
+  <body>
+    <main id="island" class="island" data-mode="hidden">
+      <div class="island-shell" aria-hidden="true"></div>
+      <button id="island-notch-hit" class="island-notch-hit" type="button" aria-label="点击展开主面板" tabindex="-1"></button>
+      <div id="quota-ears" class="quota-ears" aria-hidden="false"></div>
+      <button
+        id="island-alert"
+        class="island-alert"
+        type="button"
+        aria-live="polite"
+        aria-atomic="true"
+        aria-label="打开任务对应窗口"
+        tabindex="-1"
+      >
+        <span class="alert-ears">
+          <span class="alert-ear-left">
+            <span class="alert-icon" aria-hidden="true">
+              <img id="alert-app-icon" class="alert-app-icon" alt="" hidden />
+              <svg class="alert-glyph alert-glyph-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 12.5 3.5 3.5 7.5-8" /></svg>
+              <svg class="alert-glyph alert-glyph-error" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" /><path d="M12 8.2v4.6" /><circle cx="12" cy="15.8" r="0.6" fill="currentColor" /></svg>
+              <svg class="alert-glyph alert-glyph-warning" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 3.8 18.5h16.4L12 4.5Z" /><path d="M12 10v4" /><circle cx="12" cy="16.5" r="0.5" fill="currentColor" /></svg>
+              <svg class="alert-glyph alert-glyph-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7.5" /><path d="M12 7.8v4.7l3.2 1.8" /></svg>
+              <span id="alert-status-dot" class="alert-status-dot" hidden>✓</span>
+            </span>
+            <span id="alert-source" class="alert-source">任务</span>
+          </span>
+          <span class="alert-ear-right">
+            <span id="alert-right-dot" class="alert-right-dot" aria-hidden="true"></span>
+            <span id="alert-detail" class="alert-detail">已完成</span>
+            <span id="alert-queue" class="alert-queue" hidden>+1</span>
+            <span class="alert-cta">↗</span>
+          </span>
+        </span>
+        <span id="alert-body" class="alert-body">
+          <span id="alert-minimal-row" class="alert-minimal-row" hidden>
+            <span class="alert-minimal-left">
+              <span id="alert-minimal-dot" class="alert-minimal-dot" aria-hidden="true"></span>
+              <span id="alert-minimal-name" class="alert-minimal-name">Grok Bot</span>
+
+            </span>
+            <span id="alert-minimal-badge" class="alert-minimal-badge">新增未读</span>
+          </span>
+          <span id="alert-proj-row" class="alert-proj-row">
+            <span id="alert-project" class="alert-project"></span>
+            <span id="alert-duration-tag" class="alert-duration-tag" hidden></span>
+          </span>
+          <span id="alert-title" class="alert-title">任务已完成</span>
+        </span>
+      </button>
+      <div id="island-quota" class="island-quota" aria-label="AI 状态与消息收件箱">
+        <div id="quota-strip" class="quota-strip"></div>
+        <div id="msg-list" class="msg-list"></div>
+        <div class="quota-footer">
+          <button id="quota-clear-history" class="quota-clear-btn" type="button">清空提醒</button>
+          <button id="quota-open-main" class="quota-open-main" type="button">打开主面板 →</button>
+        </div>
+      </div>
+    </main>
+    <script src="./island.js" defer></script>
+  </body>
+</html>

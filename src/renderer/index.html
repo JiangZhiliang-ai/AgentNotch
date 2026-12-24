@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AgentNotch</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="wrap" id="shell">
+      <header class="notch-topbar" id="notch-topbar">
+        <nav class="ear-left" aria-label="工作台导航">
+          <button class="nav-btn active" data-page="home" type="button" aria-current="page">首页</button>
+          <button id="nav-more" class="tab-tool" aria-expanded="false" aria-controls="nav-overflow" type="button" hidden>更多<svg viewBox="0 0 12 8" width="10" height="8" aria-hidden="true"><path d="m1 1 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+          <div id="nav-overflow" hidden>
+            <button class="nav-btn" type="button" id="nav-customize">自定义导航</button>
+          </div>
+        </nav>
+        <button id="nav-fold" aria-label="收起工作台" type="button">
+          <span><svg viewBox="0 0 24 14" width="16" height="14" aria-hidden="true"><path d="M4 11l8-7 8 7" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" fill="none"/></svg>收起</span>
+        </button>
+        <div class="ear-right">
+          <button class="tab-tool" id="btn-edit-layout" type="button" title="展开/收起排版工具">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>排版</span>
+          </button>
+          <button class="icon-circle nav-btn" data-page="settings" type="button" title="设置" aria-label="设置">
+            <svg class="gear-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </button>
+          <button class="icon-circle" id="btn-hide-to-notch" type="button" title="收起到刘海 (Esc)" aria-label="收起到刘海">
+            <svg class="gear-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="rec-status" hidden role="status"></div>
+      <!-- 1. 首页 -->
+      <section id="page-home" class="page active">
+        <!-- 默认折叠的排版抽屉：点击右上角「✎ 排版」才展开 -->
+        <div class="edit-drawer" id="edit-drawer">
+          <div class="layout-line">
+            <div class="row-gap" id="layout-presets"><strong>布局</strong></div>
+            <div class="row-gap">
+              <button class="btn" id="btn-shuffle" type="button">随机搭配</button>
+              <button class="btn" id="layout-undo" type="button" title="撤销排版 ⌘Z">撤销</button>
+              <button class="btn" id="btn-reset" type="button">恢复默认</button>
+            </div>
+          </div>
+          <div class="layout-line">
+            <div id="toggle-row" class="row-gap"></div>
+            <div class="row-gap">
+              <select id="layout-select" aria-label="我的布局"></select>
+              <button class="btn primary" id="layout-save" type="button">另存布局</button>
+              <button class="btn" id="layout-delete" type="button">删除布局</button>
+            </div>
+          </div>
+          <span class="muted">拖标题到中央互换，靠边插入 · 拖分界线或右下角调大小 · Esc 取消拖动</span>
+          <span id="status-msg" class="status-ok" role="status"></span>
+        </div>
+        <div class="bento-rows" id="grid"></div>
+      </section>
+
+      <!-- 2. 待办板块 -->
+      <section id="page-todo" class="page">
+        <div class="todo-shell">
+          <aside class="panel col-flex">
+            <div class="section-label">我的板块</div>
+            <div id="folder-list"></div>
+            <div class="f-add-row">
+              <input class="inp" id="new-folder-inp" maxlength="40" aria-label="板块名称" placeholder="新建板块" />
+              <button class="btn" id="btn-add-folder" type="button" aria-label="新建板块" title="新建板块">＋</button>
+            </div>
+          </aside>
+          <div class="panel col-flex">
+            <div class="between-row">
+              <h2 id="todo-heading" class="page-h2">全部待办</h2>
+              <div class="row-gap"><span id="todo-stats" class="muted"></span>
+                <button class="btn" type="button" id="toggle-completed" aria-expanded="false" aria-controls="todo-list" hidden></button>
+              </div>
+            </div>
+            <div id="todo-list" class="flex-1"></div>
+            <div class="f-add-row">
+              <input class="inp" id="new-todo-inp" placeholder="添加一条待办，回车保存..." />
+              <button class="btn primary" id="btn-add-todo" type="button">添加</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. 完整剪贴库（文字 + 截图/图片） -->
+      <section id="page-clip" class="page">
+        <div class="subbar">
+          <div class="row-gap" id="clip-filters">
+            <button class="btn active" data-f="all" type="button">全部</button>
+            <button class="btn" data-f="text" type="button">文字</button>
+            <button class="btn" data-f="image" type="button">图片</button>
+            <button class="btn" data-f="fav" type="button">收藏 / 链接</button>
+          </div>
+          <div class="row-gap">
+            <span class="muted" id="clip-stats">0 / 2000 条 · 留存 14 天</span>
+            <select class="inp" id="clip-app" aria-label="按前台应用筛选"><option value="">全部应用</option></select>
+            <input class="inp" id="clip-search" placeholder="搜索内容、日期或来源" aria-label="搜索内容、日期或来源" style="width:158px;" />
+            <button class="btn" id="btn-clear-clips" type="button">清空</button>
+          </div>
+        </div>
+        <div class="org-bar" id="org-link" hidden></div>
+        <div class="cols4" id="clip-grid"></div>
+      </section>
+
+      <section id="page-commands" class="page">
+        <div class="subbar">
+          <div class="row-gap">
+            <button class="btn ghost" id="btn-command-back" type="button">← 返回首页</button>
+            <b class="sub-title">指令库</b><span id="command-count" class="muted"></span>
+          </div>
+          <div class="row-gap">
+            <input type="search" class="inp" id="command-search" placeholder="搜索用途、标题或正文" aria-label="搜索全部指令" />
+            <button class="btn primary" id="new-command" type="button">＋ 新建指令</button>
+          </div>
+        </div>
+        <div class="todo-shell library-panes">
+          <div class="panel cmd-sidebar">
+            <div id="command-filters" class="cmd-filters"></div>
+            <div id="command-list"></div>
+          </div>
+          <div class="panel" id="command-detail"></div>
+        </div>
+      </section>
+
+      <!-- 二级页 A：笔记库 -->
+      <section id="page-notes" class="page">
+        <div class="subbar">
+          <div class="row-gap">
+            <button class="btn ghost" id="btn-notes-back" type="button">← 返回首页</button>
+            <b class="sub-title">笔记库</b>
+            <div class="org-bar" id="org-note"></div>
+          </div>
+          <button class="btn primary" id="btn-save-note" type="button">＋ 归档当前随笔记为新篇</button>
+        </div>
+        <div class="todo-shell library-panes">
+          <div class="panel" id="note-list"></div>
+          <div class="panel" id="note-detail"></div>
+        </div>
+      </section>
+
+      <!-- 二级页 B：录音库（真录音回放） -->
+      <section id="page-recordings" class="page">
+        <div class="subbar">
+          <div class="row-gap">
+            <button class="btn ghost" id="btn-rec-back" type="button">← 返回首页</button>
+            <b class="sub-title">录音库</b>
+            <button class="btn" type="button" id="asr-settings">转写设置</button>
+            <span class="muted" id="asr-state">仅本地录音</span>
+          </div>
+          <div class="row-gap"><span class="muted" id="rec-stats"></span><button class="btn primary" id="rec-toggle" type="button">开始录音</button></div>
+        </div>
+        <div class="panel" id="asr-live" hidden>
+          <div class="subbar"><b id="asr-progress"></b><button id="asr-cancel" class="btn ghost" type="button">停止转写</button></div>
+          <div id="asr-preview"></div>
+        </div>
+        <div class="org-bar" id="org-recording"></div>
+        <div class="panel" id="rec-list"></div>
+      </section>
+
+      <!-- 4. 设置 -->
+      <section id="page-settings" class="page">
+        <section id="nav-settings" aria-labelledby="nav-title">
+          <div class="nav-preferences">
+            <div><h2 id="nav-title">顶部导航</h2><p>首页固定显示。勾选常用的功能库，其余入口收进「更多」。</p></div>
+            <button class="btn" type="button" id="nav-reset">恢复默认</button>
+          </div>
+          <div id="nav-choices"></div>
+          <p id="nav-summary" aria-live="polite"></p>
+          <label class="reopen-choice">收起后再次打开
+            <select id="reopen-page"><option value="home">回到首页</option><option value="last">停留在上次页面</option></select>
+          </label>
+        </section>
+        <section class="panel" id="reminder-settings" aria-labelledby="reminder-title">
+          <div class="nav-preferences">
+            <h2 id="reminder-title">消息通知</h2>
+            <div class="row-gap">
+              <button class="btn" id="only-orca" type="button">只让 Orca 弹窗</button>
+              <button class="btn" id="undo-modes" type="button" hidden>撤销</button>
+            </div>
+          </div>
+          <p>按任务所在的软件设置。Orca 内的各个模型都跟随 Orca，独立客户端单独设置。</p>
+          <div class="source-grid" id="primary-sources"></div>
+          <details><summary>更多软件</summary><div class="source-grid" id="extra-sources"></div></details>
+          <p>「减少弹窗」每个软件每 15 秒最多弹一次普通消息，失败和待确认仍会弹出。「仅需处理时弹窗」只弹后两类。</p>
+          <p>刘海收件箱保留最近 20 条，退出后清空。「忽略新消息」不收录新提醒。这里不改变读取权限或专注计时。</p>
+          <p id="source-status" role="status"></p>
+        </section>
+        <div class="panel">
+          <div class="set-row">
+            <div>
+              <b>Gemini 账号直连（软件内登录）</b>
+              <div class="set-desc">直接在 AgentNotch 内登录 Google 账号读取真实独立额度，无需任何浏览器系统权限</div>
+            </div>
+            <button class="btn primary" id="btn-login-gemini" type="button">登录 Gemini</button>
+          </div>
+          <div class="set-row">
+            <div><b>DeepSeek 余额</b><div class="set-desc" id="ds-state"></div></div>
+            <div class="row-gap">
+              <button class="btn" type="button" id="ds-refresh" hidden>立即刷新</button>
+              <button class="btn primary" type="button" id="ds-config">接入余额 API</button>
+            </div>
+          </div>
+          <div class="set-row">
+            <div><b>DeepSeek 智能命名与分组</b><div class="set-desc" id="org-state">录音转写、归档笔记和收藏链接 · 默认仅手动整理</div></div>
+            <button class="btn" type="button" id="org-config">设置 DeepSeek API Key</button>
+          </div>
+          <div class="set-row">
+            <div><b>录音转写 · 通义百炼</b><div class="set-desc" id="asr-description">未配置时只保存在本机</div></div>
+            <button class="btn" type="button" id="asr-settings-global">设置 API Key</button>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>AI 钩子绑定状态</b>
+              <div class="set-desc" id="hook-status-text">正在检测本机 Codex / Claude / CC Cloud 钩子路径...</div>
+            </div>
+            <button class="btn primary" id="btn-switch-hooks" type="button">查看迁移</button>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>共享屏幕时尝试隐藏工作台和提醒</b>
+              <div class="set-desc">部分共享工具仍可捕获窗口。共享敏感内容前请关闭消息预览。</div>
+            </div>
+            <div class="switch" id="sw-protect"></div>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>AI 额度静默轮询（45s）</b>
+              <div class="set-desc">Codex / Gemini 直连 · DeepSeek 支持官方 API 或本地余额，100 元满格 · Grok 仅显示专属额度，需可用的 CodexBar 会话</div>
+            </div>
+            <div class="switch" id="sw-quota"></div>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>剪贴板自动记录（文字 + 截图/图片）</b>
+              <div class="set-desc">文字和截图保存在本机。删除记录时一并删除本地原图。</div>
+            </div>
+            <div class="switch" id="sw-clip"></div>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>记录复制来源（前台应用和来源网址）</b>
+              <div class="set-desc">前台应用仅作参考。仅保存剪贴板附带的来源网址，去除账号、查询参数和片段，不读取浏览记录。</div>
+            </div>
+            <button type="button" class="switch" id="sw-clip-source" role="switch" aria-label="记录复制来源（前台应用和来源网址）"></button>
+          </div>
+          <div class="clip-limits">
+            <div class="between-row">
+              <b>剪贴库空间</b>
+              <span id="clip-usage" class="muted" aria-live="polite"></span>
+            </div>
+            <div class="usage-track"><div id="usage-fill"></div></div>
+            <div class="limit-sliders">
+              <label for="clip-mb">存储上限 <output id="clip-mb-value"></output>
+                <input type="range" id="clip-mb" min="0" max="6" step="1" value="3" aria-label="剪贴存储上限" />
+              </label>
+              <label for="clip-days">保留时间 <output id="clip-days-value"></output>
+                <input type="range" id="clip-days" min="14" max="30" step="1" value="14" aria-label="剪贴保留时间" />
+              </label>
+              <button class="btn primary" type="button" id="apply-limits" disabled>应用</button>
+            </div>
+            <div class="set-desc" id="limit-info">最多 2000 条。收藏和链接不按天过期。超出容量或条数时，先清理最早的普通记录，再清理最早的收藏。</div>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>Grok Bot 回复预览</b>
+              <div class="set-desc">读取当前账号的本地会话，在灵动岛显示回复摘要。关闭或未读到回复时仅提示新增未读。</div>
+            </div>
+            <div class="switch" id="sw-grok-preview"></div>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>Orca 消息接入</b>
+              <div class="set-desc">点击来自 Orca 的任务提醒，返回 Orca 应用</div>
+            </div>
+            <button class="switch" id="sw-orca" type="button" role="switch" aria-label="Orca 消息接入"></button>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>Orca 内的 Antigravity 和 Gemini</b>
+              <div class="set-desc">只读本机 Orca 会话状态，完成后显示标题与回复摘要。需安装 Orca 和配套命令行。关闭后清除这些预览。</div>
+            </div>
+            <button class="switch" id="sw-orca-google" type="button" role="switch" aria-label="Orca 内的 Antigravity 和 Gemini"></button>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>CC Cloud 消息接入</b>
+              <div class="set-desc">接收已绑定的 Claude 通知，点击返回 CC Cloud 应用</div>
+            </div>
+            <button class="switch" id="sw-cc" type="button" role="switch" aria-label="CC Cloud 消息接入"></button>
+          </div>
+          <div class="set-row" id="cc-preview-row">
+            <div>
+              <b>CC Cloud 会话预览</b>
+              <div class="set-desc">读取本机缓存中的新回复，摘要会显示在灵动岛和收件箱。共享屏幕时请留意隐私。</div>
+              <div class="set-desc" id="cc-mode" role="status"></div>
+              <label class="set-desc" id="cc-question-row" hidden><input type="checkbox" id="cc-question"> 缺少标题时显示本轮提问开头（最多 16 字）</label>
+            </div>
+            <button class="switch" id="sw-cc-preview" type="button" role="switch" aria-label="CC Cloud 会话预览"></button>
+          </div>
+          <div class="set-row">
+            <div>
+              <b>灵动岛弹窗停留时长</b>
+              <div class="set-desc">当前：<b id="dur-val" class="accent">3.5s</b></div>
+            </div>
+            <input id="dur-range" type="range" min="1" max="9" step="0.1" value="3.5" />
+          </div>
+          <div class="set-row">
+            <div>
+              <b>快速测试灵动岛提醒</b>
+              <div class="set-desc">全局快捷键：<code>⌘ ⇧ Space</code> 随时唤起 / 收起主面板</div>
+            </div>
+            <div class="row-gap">
+              <button class="btn" data-demo="codex" type="button">测 Codex</button>
+              <button class="btn" data-demo="cc-cloud" type="button">测 CC Cloud</button>
+              <button class="btn" data-demo="orca" type="button">测 Orca</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <dialog id="library-dialog" aria-labelledby="dialog-title">
+      <h3 id="dialog-title"></h3>
+      <div id="dialog-content"></div>
+      <div id="dialog-actions" class="row-gap"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="./deadline.js" defer></script>
+    <script src="./libraries.js" defer></script>
+    <script src="./commands.js" defer></script>
+    <script src="./transcription.js" defer></script>
+    <script src="./organizer.js" defer></script>
+    <script src="./note-editor.js" defer></script>
+    <script src="./topbar.js" defer></script>
+    <script src="./board.js" defer></script>
+    <script src="./board-ui.js" defer></script>
+    <script src="../shared/notification-policy.js" defer></script>
+    <script src="./reminder-settings.js" defer></script>
+    <script src="./app.js" defer></script>
+  </body>
+</html>

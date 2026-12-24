@@ -1,0 +1,15 @@
+node_modules/
+dist/
+out/
+.DS_Store
+*.log
+*.bak*
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.zip
+*.dmg
+assets/bin/
+agentnotch-state.json

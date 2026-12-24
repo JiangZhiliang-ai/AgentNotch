@@ -1,0 +1,62 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const assert = require('node:assert/strict');
+const {createStore,planRetention} = require('../src/main/store');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'agentnotch-policy-'));
+const now = Date.now();
+const day = 86400000;
+const file = path.join(tmp,'state.json');
+const narrow = {clipMB:100,clipDays:14};
+const wide = {clipMB:10000,clipDays:30};
+try {
+  const store = createStore(file);
+  assert.equal(store.getState().settings.clipMB,1000);
+  assert.equal(store.getState().settings.clipDays,14);
+  assert.throws(()=>store.changeLimits({clipMB:0,clipDays:31}));
+  store.changeLimits(wide);
+  const newClip = store.addClip({text:'new',sourceApp:'Google Chrome'})[0];
+  assert.equal(createStore(file).getState().clips[0].sourceApp,'Google Chrome');
+  const png = Buffer.from('89504e470d0a1a0a00','hex');
+  const pic = store.addClip({type:'image',imageUrl:'data:image/jpeg;base64,AA=='},png)[0];
+  const older = {...pic,createdAt:now-20*day};
+  const fav = {id:'star',fav:true,createdAt:now-41*day};
+  store.update({clips:[newClip,older,fav]});
+  assert.equal(store.expireClips(),false);
+  const preview = store.changeLimits(narrow);
+  assert.equal(preview.removed,1);
+  assert.equal(preview.favorites,0);
+  assert.equal(store.getState().settings.clipDays,30);
+  assert.ok(store.originals.has(pic.id));
+  // Never apply stale confirmation to a new set of records.
+  store.addClip({text:'more'});
+  const revised = store.changeLimits(narrow,preview.confirmation);
+  assert.ok(revised.confirmation && revised.confirmation !== preview.confirmation);
+  const saved = store.changeLimits(narrow,revised.confirmation);
+  assert.equal(saved.clips.length,3);
+  assert.equal(saved.clips.at(-1).id,'star');
+  assert.ok(!store.originals.has(pic.id));
+  assert.equal(createStore(file).getState().settings.clipDays,14);
+  const items = Array.from({length:2001},(_,i)=>({id:i,createdAt:now-i,fav:i===2000}));
+  const plan = planRetention(items,narrow,()=>1000);
+  assert.equal(plan.clips.length,2000);
+  assert.equal(plan.clips.at(-1).id,2000);
+  assert.equal(plan.clips.at(-2).id,1998);
+  const two = planRetention([items[0],items[1],items[2000]],narrow,()=>50000000);
+  assert.deepEqual(two.clips.map(c=>c.id),[0,2000]);
+  assert.equal(two.bytes,100000000);
+  assert.equal(planRetention([items[0],fav],narrow,()=>100000001,items[0]),null);
+  assert.equal(planRetention([{...items[0],fav:true},fav],narrow,()=>52000000).favorites,1);
+  // Sparse test file exercises actual stat and removal without allocating a large PNG.
+  const row = store.addClip({type:'image',imageUrl:'data:image/jpeg;base64,YQ=='},png)[0];
+  const original = path.join(tmp,'clipboard-images',row.id+'.png');
+  fs.truncateSync(original,101000000);
+  const reloaded = createStore(file);
+  assert.ok(reloaded.clipUsage()>100000000);
+  assert.ok(reloaded.expireClips());
+  assert.ok(!fs.existsSync(original));
+  assert.deepEqual(reloaded.getState().clips,saved.clips);
+  console.log('PASS: storage and age, 2001 entries, favorite priority, stale confirmations, file accounting and cleanup.');
+} finally { fs.rmSync(tmp,{recursive:true,force:true}); }
