@@ -10,7 +10,7 @@
 
 ![首页、待办、剪贴、笔记、指令和设置的快速浏览](assets/demo.gif)
 
-[看 28 秒演示视频](assets/demo.mp4)　演示和截图使用的都是示例数据。
+[看 69 秒演示视频](assets/demo.mp4)　额度、刘海提醒、按软件设置弹窗、剪贴、录音转写、待办，一遍看完。演示和截图使用的都是示例数据。
 
 ## 安装
 
@@ -44,9 +44,21 @@ xattr -dr com.apple.quarantine /Applications/AgentNotch.app
 
 ## 界面截图
 
+| 任务完成提醒 | 待确认提醒 |
+| --- | --- |
+| ![刘海里的完成提醒](assets/screens/notch-done.png) | ![刘海里的待确认提醒](assets/screens/notch-confirm.png) |
+
+| 失败提醒 | 提醒收件箱与额度 |
+| --- | --- |
+| ![刘海里的失败提醒](assets/screens/notch-error.png) | ![刘海里的收件箱与额度](assets/screens/notch-inbox.png) |
+
 | 待办 | 剪贴 |
 | --- | --- |
 | ![待办库](assets/screens/todo.png) | ![剪贴库](assets/screens/clip.png) |
+
+| 录音与转写文字 |
+| --- |
+| ![录音库](assets/screens/recordings.png) |
 
 | 笔记 | 指令 |
 | --- | --- |

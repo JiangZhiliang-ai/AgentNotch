@@ -10,7 +10,7 @@ A lightweight AI workbench that lives under your Mac's notch. Run several AI tas
 
 ![Home, todos, clipboard, notes, prompts and settings](assets/demo.gif)
 
-[Watch the 28-second demo](assets/demo.mp4)　The demo and screenshots use sample data.
+[Watch the 69-second demo](assets/demo.mp4)　The demo and screenshots use sample data.
 
 ## Install
 
