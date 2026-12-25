@@ -4,13 +4,17 @@
 
 中文 · [English](README.en.md)
 
-放在 Mac 刘海下面的轻量 AI 工作台。同时跑着好几个 AI 任务，不用来回切窗口：任务做完刘海会提醒你，额度还剩多少一眼就能看到，想到什么随手记下。
+**几个 AI 同时跑，谁在等你确认？**
+
+你在写方案，Codex 整理好了清单，Claude 还在等你确认下一步。把这两个应用设为「仅需处理时弹窗」，清单就留在收件箱，Mac 刘海只在需要确认或任务失败时提醒你。
+
+按 **⌘ ⇧ 空格** 展开工作台，从剪贴历史找回刚才的截图，再从指令库复制常用提示词。首页卡片可以拖动、调整大小，把常一起用的工具放在手边。
 
 **[下载 Mac 版（M 系列芯片）](https://github.com/JiangZhiliang-ai/AgentNotch/releases/download/v1.0.0/AgentNotch-1.0.0-arm64.zip)**　[安装方法](#安装) · [功能一览](#功能一览) · [隐私与数据](docs/PRIVACY.md) · [所有版本](https://github.com/JiangZhiliang-ai/AgentNotch/releases)
 
 ![首页、待办、剪贴、笔记、指令和设置的快速浏览](assets/demo.gif)
 
-[看 69 秒演示视频](assets/demo.mp4)　额度、刘海提醒、按软件设置弹窗、剪贴、录音转写、待办，一遍看完。演示和截图使用的都是示例数据。
+[试试刘海提醒，浏览工作台](https://jiangzhiliang-ai.github.io/scenes/desk.html) · [看 69 秒演示视频](assets/demo.mp4)　演示和截图使用示例数据。
 
 ## 安装
 

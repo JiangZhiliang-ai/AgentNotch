@@ -4,13 +4,17 @@
 
 [中文](README.md) · English
 
-A lightweight AI workbench that lives under your Mac's notch. Run several AI tasks at once without window-hopping: get a notch alert when a task finishes, see your remaining quota at a glance, and jot things down on the spot.
+**Which AI task is waiting for you?**
+
+You're writing a proposal. Codex has finished a checklist, but Claude needs your approval to continue. Set both apps to alert you only when action is needed. The checklist stays in your inbox, and the notch on your Mac draws your attention when a task needs confirmation or fails.
+
+Press **⌘ ⇧ Space** to open the workbench. Retrieve a screenshot from clipboard history, copy a saved prompt, or rearrange and resize the cards to keep your favorite tools together.
 
 **[Download for Mac (Apple silicon)](https://github.com/JiangZhiliang-ai/AgentNotch/releases/download/v1.0.0/AgentNotch-1.0.0-arm64.zip)**　[Install](#install) · [Features](#features) · [Privacy](docs/PRIVACY.md) · [Releases](https://github.com/JiangZhiliang-ai/AgentNotch/releases)
 
 ![Home, todos, clipboard, notes, prompts and settings](assets/demo.gif)
 
-[Watch the 69-second demo](assets/demo.mp4)　The demo and screenshots use sample data.
+[Try the notch demo (Chinese)](https://jiangzhiliang-ai.github.io/scenes/desk.html) · [Watch the 69-second video](assets/demo.mp4)　The demo and screenshots use sample data.
 
 ## Install
 
